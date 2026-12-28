@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="en" data-build="v11">
+<html lang="en" data-build="v18">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -540,10 +540,10 @@
     if(!pro||pro.hidden)return;
     introDone=true;
     if(introRaf)cancelAnimationFrame(introRaf);
-    pro.style.transition='opacity .34s cubic-bezier(.4,0,.2,1)';
+    pro.style.transition='opacity .62s cubic-bezier(.4,0,.2,1)';
     pro.style.opacity='0';
     document.body.classList.remove('intro');
-    setTimeout(function(){pro.hidden=true},360);
+    setTimeout(function(){pro.hidden=true},680);
     try{window.dispatchEvent(new Event('introend'))}catch(e){}
   }
   function playIntro(){
@@ -573,35 +573,44 @@
         }
       }
     }
-    var GAP=620, SWEEP=1650, HOLD=780, DIS=430, TOT=GAP+SWEEP+HOLD+DIS;
+    /* staged, gradual: O builds, a beat, M builds, a beat, the light sweeps, hold, then the hero */
+    var LEAD=300, BO=780, G1=280, BM=780, PAU=260, SW=1150, HOLD=560, DIS=760;
+    var SW0=LEAD+BO+G1+BM+PAU, SW1=SW0+SW, TOT=SW1+HOLD+DIS;
+    var gmin=[1e9,1e9], gmax=[-1e9,-1e9], q, tq;
+    for(q=0;q<tiles.length;q++){tq=tiles[q];tq.g=tq.x<W/2?0:1;
+      if(tq.x<gmin[tq.g])gmin[tq.g]=tq.x;
+      if(tq.x>gmax[tq.g])gmax[tq.g]=tq.x;}
+    for(q=0;q<tiles.length;q++){tq=tiles[q];var gg=tq.g;
+      var gx=(gmax[gg]>gmin[gg])?(tq.x-gmin[gg])/(gmax[gg]-gmin[gg]):0;
+      tq.t0 = gg? (LEAD+BO+G1+gx*BM*0.72) : (LEAD+gx*BO*0.72);}
     var clearBg=false, T0=performance.now();
     function ease(t){return t<=0?0:t>=1?1:t*t*(3-2*t)}
     function frame(now){
-      var t=now-T0, bt=t-GAP;
-      var dis=clamp((bt-SWEEP-HOLD)/DIS);
+      var t=now-T0;
+      var dis=clamp((t-SW1)/DIS);
       if(dis>0&&!clearBg){clearBg=true;pro.style.background='transparent'}
-      var bgA=1-clamp((bt-SWEEP-HOLD)/(DIS*0.85));
+      var bgA=1-clamp((t-SW1)/(DIS*0.9));
       c.clearRect(0,0,W,H);
       if(bgA>0.002){c.fillStyle='rgba(3,5,9,'+bgA+')';c.fillRect(0,0,W,H)}
-      if(bt>0){
-        var front=(bt<SWEEP)? (bt/SWEEP)*(W+cell*6)-cell*3 : W*3;
-        var edge=cell*2.2;
-        for(var k=0;k<tiles.length;k++){
-          var tl=tiles[k];
-          var lit=clamp((front-tl.x)/edge);
-          var alpha=(0.085+0.915*lit)*tl.a;
-          if(lit>0.02&&lit<0.99)alpha*=0.92+0.08*Math.sin(t*0.05+tl.y);
-          if(tl.bl&&bt>SWEEP*0.8&&Math.sin(bt*0.006*tl.bl+tl.ph)>0.78)alpha*=0.25;
-          var px=tl.x, py=tl.y, sc=1;
-          if(dis>0){
-            px+=tl.dx*cell*3*dis; py+=tl.dy*cell*3*dis;
-            sc=1+dis*0.6; alpha*=1-ease(dis);
-          }
-          if(alpha<=0.004)continue;
-          var s=cell*0.9*sc, o=(cell-s)/2;
-          c.fillStyle='rgba(214,226,242,'+alpha+')';
-          c.fillRect(px+o,py+o,s,s);
+      var front=(t<SW0)? -1e9 : ((t<SW1)? ((t-SW0)/SW)*(W+cell*6)-cell*3 : W*3);
+      var edge=cell*2.2;
+      for(var k=0;k<tiles.length;k++){
+        var tl=tiles[k];
+        var ap=clamp((t-tl.t0)/260);
+        if(ap<=0)continue;
+        var lit=(front<-1e8)?0:clamp((front-tl.x)/edge);
+        var alpha=(0.105*ap+0.895*lit)*tl.a;
+        if(lit>0.02&&lit<0.99)alpha*=0.92+0.08*Math.sin(t*0.05+tl.y);
+        if(tl.bl&&t>SW0+SW*0.8&&Math.sin(t*0.006*tl.bl+tl.ph)>0.78)alpha*=0.25;
+        var px=tl.x, py=tl.y, sc=1;
+        if(dis>0){
+          px+=tl.dx*cell*3*dis; py+=tl.dy*cell*3*dis;
+          sc=1+dis*0.6; alpha*=1-ease(dis);
         }
+        if(alpha<=0.004)continue;
+        var s=cell*0.9*sc, o=(cell-s)/2;
+        c.fillStyle='rgba(214,226,242,'+alpha+')';
+        c.fillRect(px+o,py+o,s,s);
       }
       if(t>TOT+40){endIntro();return}
       introRaf=requestAnimationFrame(frame);
@@ -669,38 +678,66 @@
     }
     loadLayer(mlc,face.getAttribute('data-alt')||'');
     loadLayer(nlc,face.getAttribute('data-alt2')||'');
-    /* the statue stays frozen, then the natural photo wakes up: colours scan back in from the top */
-    var building=true, built=false, wakeStart=0, DUR=1400;
-    function buildFrame(now){
-      var cell=Math.round(CW/26);
-      var p=wakeStart?clamp((now-wakeStart)/DUR):0;
-      ctx.clearRect(0,0,CW,CH);
-      ctx.drawImage(metalLayer,0,0);
-      var front=p*(CH+cell*3)-cell*1.5;
-      var solid=clamp(front-cell*1.5,0,CH);
-      if(solid>0){
-        ctx.save();ctx.beginPath();ctx.rect(0,0,CW,solid);ctx.clip();ctx.drawImage(natLayer,0,0);ctx.restore();
-      }
-      var bandTop=Math.max(0,front-cell*2), bandBot=Math.min(CH,front+cell);
-      for(var y=bandTop;y<bandBot;y+=cell){
-        for(var x=0;x<CW;x+=cell){
-          var a=clamp((front-y)/cell);
-          if(a<=0)continue;
-          ctx.save();ctx.globalAlpha=a;ctx.beginPath();ctx.rect(x,y,cell,cell);ctx.clip();
-          ctx.drawImage(natLayer,0,0);ctx.restore();
+    /* the statue stays frozen, then the natural photo builds itself back, tile by tile */
+    var building=true, built=false, wakeStart=0, DUR=2600, cells=null;
+    var tmpc=document.createElement('canvas');tmpc.width=CW;tmpc.height=CH;
+    var tctx=tmpc.getContext('2d');
+    /* the statue comes back to life from the head down: embers fall over it and it wakes piece by piece */
+    var building=true, built=false, wakeStart=0, DUR=2800, cells=null, parts=[], lastT=0;
+    function makeCells(){
+      var cell=Math.round(CW/26), list=[], y, x;
+      for(y=0;y<CH;y+=cell){
+        for(x=0;x<CW;x+=cell){
+          list.push({x:x,y:y,ty:y+(Math.random()-.5)*cell*2.8});
         }
       }
-      if(p>0&&p<1){
-        var g=ctx.createLinearGradient(0,front-30,0,front+8);
-        g.addColorStop(0,'rgba(140,100,255,0)');g.addColorStop(.65,'rgba(168,138,255,.55)');g.addColorStop(1,'rgba(226,240,255,.95)');
-        ctx.fillStyle=g;ctx.fillRect(0,front-30,CW,38);
+      return {cell:cell,list:list};
+    }
+    function spawnParts(front){
+      var life=0.4+Math.random()*0.45;
+      parts.push({x:Math.random()*CW, y:front-8+Math.random()*16,
+        vx:(Math.random()-.5)*52, vy:60+Math.random()*110,
+        r:0.6+Math.random()*1.1, life:life, t:0, warm:Math.random()<0.55});
+    }
+    function drawParts(dt){
+      for(var i=parts.length-1;i>=0;i--){
+        var q=parts[i]; q.t+=dt;
+        if(q.t>=q.life){parts.splice(i,1);continue}
+        q.x+=q.vx*dt; q.y+=q.vy*dt; q.vy+=140*dt;
+        var a=1-q.t/q.life, col=q.warm?'255,178,104':'172,142,255';
+        ctx.beginPath();ctx.fillStyle='rgba('+col+','+(a*0.10)+')';ctx.arc(q.x,q.y,q.r*2.6,0,6.283);ctx.fill();
+        ctx.beginPath();ctx.fillStyle='rgba('+col+','+(a*0.55)+')';ctx.arc(q.x,q.y,q.r,0,6.283);ctx.fill();
+      }
+    }
+    function buildFrame(now){
+      if(!cells)cells=makeCells();
+      var cell=cells.cell, list=cells.list, i;
+      var p=wakeStart?clamp((now-wakeStart)/DUR):0;
+      var dt=lastT?Math.min(0.05,Math.max(0.004,(now-lastT)/1000)):0.016;
+      lastT=now;
+      ctx.clearRect(0,0,CW,CH);
+      ctx.drawImage(metalLayer,0,0);
+      if(p>0){
+        var front=-70+(p/0.9)*(CH+140), NB=10, paths=[];
+        for(i=0;i<NB;i++)paths.push(new Path2D());
+        for(i=0;i<list.length;i++){
+          var cl=list[i], lp=clamp((front-cl.ty)/80);
+          if(lp<=0)continue;
+          var b=lp>=1?(NB-1):Math.min(NB-1,Math.floor(lp*NB));
+          paths[b].rect(cl.x,cl.y,cell,cell);
+        }
+        for(i=0;i<NB;i++){
+          ctx.save();ctx.globalAlpha=(i+1)/NB;ctx.clip(paths[i]);ctx.drawImage(natLayer,0,0);ctx.restore();
+        }
+        if(front>-40&&front<CH+60){for(i=0;i<2;i++)spawnParts(front);}
+        drawParts(dt);
       }
       if(p>=1){building=false;built=true;ctx.clearRect(0,0,CW,CH);heroImg.style.opacity='';return}
       requestAnimationFrame(buildFrame);
     }
     heroImg.style.opacity='0';
     requestAnimationFrame(buildFrame);
-    function wake(){ if(!wakeStart) wakeStart=performance.now()+140; }
+    function wake(){ if(!wakeStart) wakeStart=performance.now()+320; }
     if(introDone) wake(); else window.addEventListener('introend',wake,{once:true});
     var R=Math.round(CW*0.25);
     var x=0,y=0,tx=0,ty=0,vx=0,vy=0,r=0,hover=false,pointer=0,lastFrame=0,leaving=0,relTimer=0;
