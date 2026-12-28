@@ -605,7 +605,7 @@
 
   /* ---------------- liquid pointer reveal on the portrait ---------------- */
   var face=$('.person'), cv=$('#faceCanvas'), heroImg=$('#heroImg');
-  if(cv&&face&&heroImg&&fine&&!reduce){
+  if(cv&&face&&heroImg&&!reduce){
     var ctx=cv.getContext('2d'), CW=cv.width, CH=cv.height;
     var layer=document.createElement('canvas');layer.width=CW;layer.height=CH;
     var lc=layer.getContext('2d'), ready=false;
@@ -646,7 +646,7 @@
       if(!pointer&&r)pointer=requestAnimationFrame(track);
     }
     function aim(e){
-      if(!ready)return;
+      if(!ready||e.pointerType==='touch')return;
       var b=heroImg.getBoundingClientRect();
       tx=(e.clientX-b.left)*CW/b.width; ty=(e.clientY-b.top)*CH/b.height;
       if(tx<0||ty<0||tx>CW||ty>CH){release();return}
