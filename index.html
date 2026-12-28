@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="en" data-build="v4">
+<html lang="en" data-build="v5">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -549,75 +549,62 @@
   }
   function playIntro(){
     if(!pro||!icv)return;
-    if(reduce){endIntro();return}
     introDone=false;
     pro.hidden=false;pro.style.transition='';pro.style.opacity='1';pro.style.background='';
     document.body.classList.add('intro');
     var c=icv.getContext('2d'), W=icv.width, H=icv.height;
-    /* rasterise OM into a coarse pixel grid, the way the reference does */
+    /* the letters already exist as dark tiles; a light sweeps across and lights them up */
     var mask=document.createElement('canvas');mask.width=W;mask.height=H;
     var mc=mask.getContext('2d');
     mc.fillStyle='#fff';mc.textAlign='center';mc.textBaseline='middle';
-    var baseFs=H*0.42;
+    var baseFs=H*0.46;
     mc.font='800 '+Math.round(baseFs)+'px Sora,Helvetica,Arial,sans-serif';
     var tw0=mc.measureText('OM').width||1;
-    var fs=Math.min(baseFs*((W*0.66)/tw0),H*0.66);
+    var fs=Math.min(baseFs*((W*0.68)/tw0),H*0.70);
     mc.font='800 '+Math.round(fs)+'px Sora,Helvetica,Arial,sans-serif';
     mc.fillText('OM',W/2,H/2);
-    var cell=Math.max(9,Math.round(H/27)), md=mc.getImageData(0,0,W,H).data, tiles=[];
+    var cell=Math.max(8,Math.round(W/78)), md=mc.getImageData(0,0,W,H).data, tiles=[];
     for(var ty=0;ty<H;ty+=cell){
       for(var tx=0;tx<W;tx+=cell){
         var sx=Math.min(W-1,(tx+cell*0.5)|0), sy=Math.min(H-1,(ty+cell*0.5)|0);
         if(md[(sy*W+sx)*4+3]>105){
-          tiles.push({x:tx,y:ty,
-            delay:clamp(((tx*0.75+(H-ty))/(W*0.75+H))*0.94+Math.random()*0.06),
-            a:0.6+Math.random()*0.4,
+          tiles.push({x:tx,y:ty,a:0.85+Math.random()*0.15,
             dx:(Math.random()-.5), dy:(Math.random()-.5),
-            bl:Math.random()<0.07?0.6+Math.random()*1.6:0,
-            ph:Math.random()*6.283});
+            bl:Math.random()<0.05?0.6+Math.random()*1.4:0, ph:Math.random()*6.283});
         }
       }
     }
-    var GAP=260, B=1380, HOLD=880, DIS=560, TOT=GAP+B+HOLD+DIS;
+    var GAP=620, SWEEP=1650, HOLD=780, DIS=430, TOT=GAP+SWEEP+HOLD+DIS;
     var clearBg=false, T0=performance.now();
     function ease(t){return t<=0?0:t>=1?1:t*t*(3-2*t)}
-    function glitch(y,t){
-      var seed=Math.floor(t/105), off=0;
-      for(var g=0;g<3;g++){
-        var s1=Math.sin(seed*12.9898+g*78.233)*43758.5453, r1=s1-Math.floor(s1);
-        var s2=Math.sin(seed*39.346+g*11.135)*24634.6345, r2=s2-Math.floor(s2);
-        if(Math.abs(y-r1*H)<cell*1.4)off+=(r2-.5)*cell*1.7;
-      }
-      return off;
-    }
     function frame(now){
       var t=now-T0, bt=t-GAP;
-      var dis=clamp((bt-B-HOLD)/DIS);
+      var dis=clamp((bt-SWEEP-HOLD)/DIS);
       if(dis>0&&!clearBg){clearBg=true;pro.style.background='transparent'}
-      var bgA=1-clamp((bt-B-HOLD)/(DIS*0.8));
+      var bgA=1-clamp((bt-SWEEP-HOLD)/(DIS*0.85));
       c.clearRect(0,0,W,H);
-      if(bgA>0.002){c.fillStyle='rgba(4,7,13,'+bgA+')';c.fillRect(0,0,W,H)}
-      var glitchOn=bt<B+HOLD;
-      for(var k=0;k<tiles.length;k++){
-        var tl=tiles[k];
-        var ap=clamp((bt-tl.delay*B)/115);
-        if(ap<=0)continue;
-        var sc=0.5+0.5*ease(ap), alpha=tl.a*ap;
-        if(tl.bl&&bt>B*0.55&&Math.sin(bt*0.006*tl.bl+tl.ph)>0.74)alpha*=0.1;
-        var px=tl.x, py=tl.y;
-        if(glitchOn)py+=glitch(tl.y,t);
-        if(dis>0){
-          px+=tl.dx*cell*2.4*dis; py+=tl.dy*cell*2.4*dis;
-          sc*=1+dis*0.85; alpha*=1-ease(dis);
+      if(bgA>0.002){c.fillStyle='rgba(3,5,9,'+bgA+')';c.fillRect(0,0,W,H)}
+      if(bt>0){
+        var front=(bt<SWEEP)? (bt/SWEEP)*(W+cell*6)-cell*3 : W*3;
+        var edge=cell*2.2;
+        for(var k=0;k<tiles.length;k++){
+          var tl=tiles[k];
+          var lit=clamp((front-tl.x)/edge);
+          var alpha=(0.085+0.915*lit)*tl.a;
+          if(lit>0.02&&lit<0.99)alpha*=0.92+0.08*Math.sin(t*0.05+tl.y);
+          if(tl.bl&&bt>SWEEP*0.8&&Math.sin(bt*0.006*tl.bl+tl.ph)>0.78)alpha*=0.25;
+          var px=tl.x, py=tl.y, sc=1;
+          if(dis>0){
+            px+=tl.dx*cell*3*dis; py+=tl.dy*cell*3*dis;
+            sc=1+dis*0.6; alpha*=1-ease(dis);
+          }
+          if(alpha<=0.004)continue;
+          var s=cell*0.9*sc, o=(cell-s)/2;
+          c.fillStyle='rgba(214,226,242,'+alpha+')';
+          c.fillRect(px+o,py+o,s,s);
         }
-        if(alpha<=0.005)continue;
-        var s=cell*0.86*sc, o=(cell-s)/2;
-        c.fillStyle='rgba(226,236,255,'+(alpha*0.16)+')';
-        c.fillRect(px+o-cell*0.18,py+o-cell*0.18,s+cell*0.36,s+cell*0.36);
-        c.fillStyle='rgba(240,246,255,'+alpha+')';
-        c.fillRect(px+o,py+o,s,s);
       }
-      if(t>TOT+30){endIntro();return}
+      if(t>TOT+40){endIntro();return}
       introRaf=requestAnimationFrame(frame);
     }
     introRaf=requestAnimationFrame(frame);
