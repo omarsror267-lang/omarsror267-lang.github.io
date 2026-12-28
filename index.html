@@ -117,6 +117,7 @@
 
   /* ---------- generic section ---------- */
   .section{position:relative;z-index:1;padding:clamp(70px,11vh,130px) var(--pad)}
+  section[id],footer[id]{scroll-margin-top:104px}
   .eyebrow{display:inline-block;font-size:.72rem;letter-spacing:.32em;text-transform:uppercase;color:#7d8b9d;margin-bottom:18px}
 
   /* ---------- about ---------- */
@@ -311,7 +312,7 @@
 
   /* links: 3D sheet stack */
   .skills-visual{position:relative;height:clamp(280px,46vh,440px);perspective:1600px;display:grid;place-items:center;overflow:visible}
-  .stack{position:relative;width:86%;aspect-ratio:16/9;transform:rotateX(53deg) rotateZ(-23deg);transform-style:preserve-3d;will-change:transform}
+  .stack{position:relative;width:72%;aspect-ratio:16/9;margin-top:-4%;transform:rotateX(53deg) rotateZ(-23deg);transform-style:preserve-3d;will-change:transform}
   .sheet{position:absolute;inset:0;border-radius:16px;border:1px solid rgba(255,255,255,.18);overflow:hidden;
     display:flex;flex-direction:column;justify-content:space-between;padding:clamp(14px,1.6vw,22px);
     box-shadow:0 6px 1px rgba(0,0,0,.35),0 24px 45px rgba(0,0,0,.55);transform-style:preserve-3d;will-change:transform,filter}
@@ -320,7 +321,7 @@
   .sheet .vs{font-size:.76rem;opacity:.7;margin-top:3px}
 
   /* portal: zoom through the word */
-  .portal{height:196svh;padding:0;display:block}
+  .portal{height:165svh;padding:0;display:block}
   .portal-inner{position:sticky;top:0;height:100svh;display:grid;place-items:center;overflow:hidden;background:transparent}
   .portal h2{will-change:transform;transform-origin:43% 35%}
 
@@ -745,8 +746,8 @@
     var H=window.innerHeight, r=portal.getBoundingClientRect();
     if(r.top>H*1.4||r.bottom<0)return;
     var z=reduce?0:clamp(-r.top/(H*.97));
-    portalWord.style.transform='scale('+(1+Math.pow(z,4)*40)+')';
-    if(portalInner)portalInner.style.background='rgba(4,7,13,'+clamp((z-.68)*4)+')';
+    portalWord.style.transform='scale('+(1+Math.pow(z,4)*26)+')';
+    if(portalInner)portalInner.style.background='rgba(4,7,13,'+clamp((z-.80)*5)+')';
   }
 
   /* ---------------- cards: sticky stack + wash ---------------- */
