@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="en" data-build="v24">
+<html lang="en" data-build="v25">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -106,8 +106,9 @@
   .person img{height:100%;width:auto;display:block;transform-origin:50% 85%;transition:transform .35s cubic-bezier(.22,1,.36,1);will-change:transform;
     -webkit-mask-image:linear-gradient(to bottom,#000 88%,rgba(0,0,0,.7) 96%,transparent 100%);
     mask-image:linear-gradient(to bottom,#000 88%,rgba(0,0,0,.7) 96%,transparent 100%)}
-  .hero-foot{position:absolute;left:0;right:0;bottom:clamp(18px,3.4vh,40px);z-index:3;
+  .hero-foot{position:absolute;left:0;right:0;bottom:clamp(18px,3.4vh,40px);z-index:3;pointer-events:none;
     display:flex;align-items:flex-end;justify-content:space-between;gap:28px;padding:0 var(--pad)}
+  .hero-foot a,.hero-foot button{pointer-events:auto}
   .note{font-family:"Cairo",sans-serif;color:#b3c0cf;font-size:clamp(.9rem,1.4vw,1.05rem);line-height:1.85;max-width:26ch}
   .hero-links{display:flex;flex-direction:column;gap:10px}
 
