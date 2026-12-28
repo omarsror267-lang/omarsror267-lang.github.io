@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="en" data-build="v33">
+<html lang="en" data-build="v34">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -333,8 +333,8 @@
   .about .statement em{font-style:normal;will-change:opacity}
 
   /* links: 3D sheet stack */
-  .skills-visual{position:relative;height:clamp(280px,46vh,440px);perspective:1600px;display:grid;place-items:center;overflow:visible}
-  .stack{position:relative;width:72%;aspect-ratio:16/9;margin-top:-4%;transform:rotateX(53deg) rotateZ(-23deg);transform-style:preserve-3d;will-change:transform}
+  .skills-visual{position:relative;height:clamp(280px,46vh,440px);perspective:1600px;display:grid;place-items:center;overflow:visible;touch-action:pan-y}
+  .stack{position:relative;width:72%;aspect-ratio:16/9;margin-top:-4%;transform:rotateX(53deg) rotateZ(-23deg);transform-style:preserve-3d;will-change:transform;touch-action:pan-y}
   .sheet{position:absolute;inset:0;border-radius:16px;border:1px solid rgba(255,255,255,.18);overflow:hidden;
     display:flex;flex-direction:column;justify-content:space-between;padding:clamp(14px,1.6vw,22px);
     box-shadow:0 6px 1px rgba(0,0,0,.35),0 24px 45px rgba(0,0,0,.55);transform-style:preserve-3d;will-change:transform,filter}
