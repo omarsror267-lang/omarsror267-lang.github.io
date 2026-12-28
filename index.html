@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="en" data-build="v21">
+<html lang="en" data-build="v23">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -179,6 +179,16 @@
     border:1px solid rgba(255,255,255,.1);box-shadow:0 12px 45px rgba(20,16,50,.16);
     transition:border-color .25s}
   .card:hover{border-color:rgba(255,255,255,.22)}
+  /* the card you come near lifts, and its own preview (handle + icon) takes over */
+  .card{transition:translate .5s cubic-bezier(.22,1,.36,1),scale .5s cubic-bezier(.22,1,.36,1),box-shadow .45s,border-color .3s,opacity .45s}
+  .card .k{opacity:.38;translate:0 7px;transition:opacity .32s,translate .45s cubic-bezier(.22,1,.36,1),color .32s}
+  .card p{opacity:.72;transition:opacity .4s}
+  .card.hot{translate:0 -18px;scale:1.02;border-color:rgba(255,255,255,.34);box-shadow:0 26px 70px rgba(8,6,26,.5);z-index:3}
+  .card.hot .k{opacity:1;translate:0 0;color:#fff}
+  .card.hot p{opacity:1}
+  .card.hot .watermark{opacity:.24;transform:scale(1.03)}
+  .card.dim{opacity:.6}
+  @media (hover:none){.card.hot{translate:0 -9px;scale:1.01}}
   .card .row{display:flex;align-items:flex-start;justify-content:space-between;gap:24px;flex-wrap:wrap}
   .card h3{font-size:clamp(2.2rem,6vw,4.6rem);font-weight:700;letter-spacing:-.045em;line-height:.95}
   .card .k{font-size:.85rem;opacity:.7;letter-spacing:.02em;padding-top:.6em}
@@ -938,6 +948,42 @@
     var wash=washColors[Math.max(0,idx-1)]||'#04070d';
     document.documentElement.style.setProperty('--wash',wash);
   }
+
+  /* ---------------- cards: proximity, hover and touch activation ---------------- */
+  (function(){
+    if(!cardEls.length)return;
+    var hot=null, R=300;
+    function setHot(card){
+      if(hot===card)return;
+      hot=card;
+      cardEls.forEach(function(c){
+        c.classList.toggle('hot',c===card);
+        c.classList.toggle('dim',!!card&&c!==card);
+      });
+    }
+    function nearest(x,y){
+      var best=null,bd=1e9;
+      cardEls.forEach(function(c){
+        var b=c.getBoundingClientRect();
+        if(b.bottom<-160||b.top>window.innerHeight+160)return;
+        var dx=Math.max(b.left-x,0,x-b.right), dy=Math.max(b.top-y,0,y-b.bottom);
+        var d=Math.sqrt(dx*dx+dy*dy);
+        if(d<bd){bd=d;best=c}
+      });
+      return bd<=R?best:null;
+    }
+    window.addEventListener('pointermove',function(e){
+      if(e.pointerType==='touch')return;
+      setHot(nearest(e.clientX,e.clientY));
+    },{passive:true});
+    window.addEventListener('touchmove',function(e){
+      var t=e.touches&&e.touches[0]; if(!t)return;
+      setHot(nearest(t.clientX,t.clientY));
+    },{passive:true});
+    window.addEventListener('touchend',function(){ setTimeout(function(){setHot(null)},300); },{passive:true});
+    document.addEventListener('pointerleave',function(){ setHot(null) });
+    window.addEventListener('scroll',function(){ if(hot&&nearest(hot.getBoundingClientRect().left+40,hot.getBoundingClientRect().top+40)!==hot) setHot(null) },{passive:true});
+  })();
 
   /* ---------------- scroll driver ---------------- */
   var queued=false;
