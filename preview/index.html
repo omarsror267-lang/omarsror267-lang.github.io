@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="en" data-build="v15">
+<html lang="en" data-build="v18">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -682,61 +682,55 @@
     var building=true, built=false, wakeStart=0, DUR=2600, cells=null;
     var tmpc=document.createElement('canvas');tmpc.width=CW;tmpc.height=CH;
     var tctx=tmpc.getContext('2d');
-    /* a statue coming back to life: hands and arms first, then the chest, the legs, the head, the eyes last */
-    var STAGE_BASE={0:0.00,1:0.17,3:0.37,4:0.58,5:0.82};
-    var STAGE_SPAN={0:0.15,1:0.19,3:0.19,4:0.22,5:0.15};
-    var STAGE_SEED={0:[0.50,0.60],1:[0.50,0.40],3:[0.50,0.72],4:[0.50,0.24],5:[0.50,0.15]};
-    function stageOf(nx,ny){
-      if(ny>=0.115&&ny<=0.195&&nx>=0.33&&nx<=0.67)return 5;
-      if(ny<0.27)return 4;
-      if(ny<0.45)return 1;
-      if(ny<0.67)return 0;
-      return 3;
-    }
+    /* the statue comes back to life from the head down: embers fall over it and it wakes piece by piece */
+    var building=true, built=false, wakeStart=0, DUR=2800, cells=null, parts=[], lastT=0;
     function makeCells(){
-      var cell=Math.round(CW/26), list=[], y, x, i, c;
-      var mx={};
+      var cell=Math.round(CW/26), list=[], y, x;
       for(y=0;y<CH;y+=cell){
         for(x=0;x<CW;x+=cell){
-          var nx=(x+cell/2)/CW, ny=(y+cell/2)/CH;
-          var st=stageOf(nx,ny), sd=STAGE_SEED[st];
-          var d=Math.sqrt(Math.pow((nx-sd[0]),2)+Math.pow((ny-sd[1])*1.55,2));
-          c={x:x,y:y,st:st,d:d,j:Math.random()*0.035};
-          list.push(c);
-          if(!mx[st]||d>mx[st])mx[st]=d;
+          list.push({x:x,y:y,ty:y+(Math.random()-.5)*cell*2.8});
         }
-      }
-      for(i=0;i<list.length;i++){
-        var cc=list[i], m=mx[cc.st]||1;
-        cc.o=STAGE_BASE[cc.st]+(cc.d/m)*STAGE_SPAN[cc.st]+cc.j;
-        if(cc.o>1)cc.o=1;
       }
       return {cell:cell,list:list};
     }
+    function spawnParts(front){
+      var life=0.4+Math.random()*0.45;
+      parts.push({x:Math.random()*CW, y:front-8+Math.random()*16,
+        vx:(Math.random()-.5)*52, vy:60+Math.random()*110,
+        r:0.6+Math.random()*1.1, life:life, t:0, warm:Math.random()<0.55});
+    }
+    function drawParts(dt){
+      for(var i=parts.length-1;i>=0;i--){
+        var q=parts[i]; q.t+=dt;
+        if(q.t>=q.life){parts.splice(i,1);continue}
+        q.x+=q.vx*dt; q.y+=q.vy*dt; q.vy+=140*dt;
+        var a=1-q.t/q.life, col=q.warm?'255,178,104':'172,142,255';
+        ctx.beginPath();ctx.fillStyle='rgba('+col+','+(a*0.10)+')';ctx.arc(q.x,q.y,q.r*2.6,0,6.283);ctx.fill();
+        ctx.beginPath();ctx.fillStyle='rgba('+col+','+(a*0.55)+')';ctx.arc(q.x,q.y,q.r,0,6.283);ctx.fill();
+      }
+    }
     function buildFrame(now){
       if(!cells)cells=makeCells();
-      var cell=cells.cell, list=cells.list, i, k;
+      var cell=cells.cell, list=cells.list, i;
       var p=wakeStart?clamp((now-wakeStart)/DUR):0;
+      var dt=lastT?Math.min(0.05,Math.max(0.004,(now-lastT)/1000)):0.016;
+      lastT=now;
       ctx.clearRect(0,0,CW,CH);
       ctx.drawImage(metalLayer,0,0);
       if(p>0){
-        var span=DUR*0.80, NB=10, paths=[], edge=[];
+        var front=-70+(p/0.9)*(CH+140), NB=10, paths=[];
         for(i=0;i<NB;i++)paths.push(new Path2D());
         for(i=0;i<list.length;i++){
-          var cl=list[i], lp=clamp((p*DUR-cl.o*span)/300);
+          var cl=list[i], lp=clamp((front-cl.ty)/80);
           if(lp<=0)continue;
           var b=lp>=1?(NB-1):Math.min(NB-1,Math.floor(lp*NB));
           paths[b].rect(cl.x,cl.y,cell,cell);
-          if(lp<0.7)edge.push(cl,lp);
         }
         for(i=0;i<NB;i++){
           ctx.save();ctx.globalAlpha=(i+1)/NB;ctx.clip(paths[i]);ctx.drawImage(natLayer,0,0);ctx.restore();
         }
-        for(k=0;k<edge.length;k+=2){
-          var c2=edge[k], lp2=edge[k+1];
-          ctx.save();ctx.globalAlpha=(1-lp2/0.7)*0.45;ctx.strokeStyle='rgba(168,138,255,1)';ctx.lineWidth=1.4;
-          ctx.strokeRect(c2.x+0.7,c2.y+0.7,cell-1.4,cell-1.4);ctx.restore();
-        }
+        if(front>-40&&front<CH+60){for(i=0;i<2;i++)spawnParts(front);}
+        drawParts(dt);
       }
       if(p>=1){building=false;built=true;ctx.clearRect(0,0,CW,CH);heroImg.style.opacity='';return}
       requestAnimationFrame(buildFrame);
